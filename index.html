@@ -3,154 +3,287 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StockPro - Gestion de Stock Intelligente</title>
-  <script src="https://tailwindcss.com"></script>
+  <title>StockPro — Gestion de Stock & Bénéfices</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #10b981;
+      --primary-dark: #059669;
+      --danger: #f43f5e;
+      --warning: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand h1 { font-size: 20px; color: var(--primary); font-weight: 800; }
+    .brand p { font-size: 11px; color: var(--muted); }
+    select.currency-select {
+      background: var(--bg);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      padding: 6px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    main { max-width: 520px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 10px;
+    }
+    .stat-card span { font-size: 10px; color: var(--muted); display: block; text-transform: uppercase; }
+    .stat-card strong { font-size: 14px; display: block; margin-top: 4px; color: var(--text); }
+    .stat-card.profit strong { color: var(--primary); }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-bottom: 12px; }
+    form { display: flex; flex-direction: column; gap: 10px; }
+    input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    input:focus { outline: none; border-color: var(--primary); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    button.btn-primary {
+      background: var(--primary);
+      color: #022c22;
+      font-weight: 800;
+      border: none;
+      padding: 13px;
+      border-radius: 10px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button.btn-primary:active { background: var(--primary-dark); }
+    .search-bar { margin-bottom: 10px; }
+    .product-list { display: flex; flex-direction: column; gap: 10px; }
+    .product-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .product-info h3 { font-size: 15px; margin-bottom: 4px; }
+    .product-meta { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .badge-low { color: var(--danger); font-weight: 700; }
+    .badge-ok { color: var(--text); font-weight: 700; }
+    .actions { display: flex; gap: 6px; align-items: center; }
+    .btn-sell {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--primary);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .btn-sell:disabled { opacity: 0.3; }
+    .btn-restock {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--warning);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .btn-del {
+      background: rgba(244, 63, 94, 0.15);
+      color: var(--danger);
+      border: none;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+    .empty { text-align: center; color: var(--muted); font-size: 13px; padding: 24px 0; }
+  </style>
 </head>
-<body class="bg-slate-900 text-slate-100 min-h-screen font-sans pb-20">
+<body>
 
-  <!-- En-tête -->
-  <header class="bg-slate-800 border-b border-slate-700 p-4 sticky top-0 z-10 flex justify-between items-center">
-    <div>
-      <h1 class="text-xl font-bold text-emerald-400">StockPro</h1>
-      <p class="text-xs text-slate-400">Gestion de stock & ventes</p>
+  <header>
+    <div class="brand">
+      <h1>StockPro</h1>
+      <p>Gestion de stock & bénéfices</p>
     </div>
-    <span class="bg-emerald-500/20 text-emerald-300 text-xs px-3 py-1 rounded-full border border-emerald-500/30">
-      Version Pro
-    </span>
+    <select id="currency" class="currency-select" onchange="changeCurrency()">
+      <option value="FCFA">FCFA (Afrique)</option>
+      <option value="€">EUR € (Europe)</option>
+      <option value="$">USD $ (Monde)</option>
+    </select>
   </header>
 
-  <main class="max-w-lg mx-auto p-4 space-y-6">
-
-    <!-- Tableau de bord (Statistiques) -->
-    <section class="grid grid-cols-2 gap-3">
-      <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
-        <p class="text-xs text-slate-400">Valeur du stock</p>
-        <p id="total-stock-value" class="text-lg font-bold text-white mt-1">0 FCFA</p>
+  <main>
+    <!-- Statistiques -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <span>Valeur Stock</span>
+        <strong id="stat-stock">0</strong>
       </div>
-      <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
-        <p class="text-xs text-slate-400">Total des ventes</p>
-        <p id="total-sales-value" class="text-lg font-bold text-emerald-400 mt-1">0 FCFA</p>
+      <div class="stat-card">
+        <span>Chiffre Affaires</span>
+        <strong id="stat-sales">0</strong>
+      </div>
+      <div class="stat-card profit">
+        <span>Bénéfice Net</span>
+        <strong id="stat-profit">0</strong>
       </div>
     </section>
 
-    <!-- Formulaire d'ajout de produit -->
-    <section class="bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-3">
-      <h2 class="text-sm font-semibold text-slate-200 uppercase tracking-wider">Ajouter un produit</h2>
-      <form id="product-form" class="space-y-3">
-        <input type="text" id="prod-name" placeholder="Nom du produit (ex: Sac de riz 50kg)" required
-          class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-sm text-white focus:outline-none focus:border-emerald-500" />
-        
-        <div class="grid grid-cols-2 gap-3">
-          <input type="number" id="prod-qty" placeholder="Quantité" min="1" required
-            class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-sm text-white focus:outline-none focus:border-emerald-500" />
-          <input type="number" id="prod-price" placeholder="Prix unitaire (FCFA)" min="0" required
-            class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-sm text-white focus:outline-none focus:border-emerald-500" />
+    <!-- Ajout produit -->
+    <section class="panel">
+      <h2>+ Nouveau produit</h2>
+      <form id="product-form">
+        <input type="text" id="p-name" placeholder="Nom du produit (ex: Ciment 50kg)" required />
+        <div class="row-2">
+          <input type="number" id="p-buy" placeholder="Prix d'achat" min="0" step="any" required />
+          <input type="number" id="p-sell" placeholder="Prix de vente" min="0" step="any" required />
         </div>
-
-        <button type="submit"
-          class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-3 rounded-lg transition text-sm">
-          + Enregistrer dans le stock
-        </button>
+        <input type="number" id="p-qty" placeholder="Quantité en stock" min="1" required />
+        <button type="submit" class="btn-primary">Enregistrer le produit</button>
       </form>
     </section>
 
-    <!-- Liste des produits -->
-    <section class="space-y-3">
-      <div class="flex justify-between items-center">
-        <h2 class="text-sm font-semibold text-slate-200 uppercase tracking-wider">Inventaire actuel</h2>
-        <span id="product-count" class="text-xs text-slate-400">0 article(s)</span>
-      </div>
-      <div id="product-list" class="space-y-2">
-        <!-- Les produits s'affichent ici -->
-      </div>
+    <!-- Inventaire -->
+    <section>
+      <input type="text" id="search" class="search-bar" placeholder="🔍 Rechercher un produit..." oninput="render()" />
+      <div id="product-list" class="product-list"></div>
     </section>
-
   </main>
 
   <script>
-    let products = JSON.parse(localStorage.getItem('stockpro_products')) || [];
-    let totalSales = parseFloat(localStorage.getItem('stockpro_sales')) || 0;
+    let products = JSON.parse(localStorage.getItem('sp_products')) || [];
+    let totalSales = parseFloat(localStorage.getItem('sp_sales')) || 0;
+    let totalProfit = parseFloat(localStorage.getItem('sp_profit')) || 0;
+    let currency = localStorage.getItem('sp_currency') || 'FCFA';
 
-    const form = document.getElementById('product-form');
-    const productList = document.getElementById('product-list');
-    const totalStockValueEl = document.getElementById('total-stock-value');
-    const totalSalesValueEl = document.getElementById('total-sales-value');
-    const productCountEl = document.getElementById('product-count');
+    document.getElementById('currency').value = currency;
 
-    function saveData() {
-      localStorage.setItem('stockpro_products', JSON.stringify(products));
-      localStorage.setItem('stockpro_sales', totalSales.toString());
+    function formatMoney(amount) {
+      return amount.toLocaleString('fr-FR') + ' ' + currency;
+    }
+
+    function save() {
+      localStorage.setItem('sp_products', JSON.stringify(products));
+      localStorage.setItem('sp_sales', totalSales.toString());
+      localStorage.setItem('sp_profit', totalProfit.toString());
+      localStorage.setItem('sp_currency', currency);
+    }
+
+    function changeCurrency() {
+      currency = document.getElementById('currency').value;
+      save();
+      render();
     }
 
     function render() {
-      productList.innerHTML = '';
-      let stockValue = 0;
+      const list = document.getElementById('product-list');
+      const query = document.getElementById('search').value.toLowerCase();
+      list.innerHTML = '';
 
-      if (products.length === 0) {
-        productList.innerHTML = '<p class="text-center text-slate-500 text-sm py-6">Aucun produit en stock. Ajoutez-en un ci-dessus.</p>';
+      let stockValue = 0;
+      products.forEach(p => { stockValue += p.qty * p.sellPrice; });
+
+      const filtered = products
+        .map((p, idx) => ({ ...p, idx }))
+        .filter(p => p.name.toLowerCase().includes(query));
+
+      if (filtered.length === 0) {
+        list.innerHTML = '<div class="empty">Aucun produit trouvé. Ajoutez votre premier article ci-dessus.</div>';
+      } else {
+        filtered.forEach(p => {
+          const margin = p.sellPrice - p.buyPrice;
+          const div = document.createElement('div');
+          div.className = 'product-item';
+          div.innerHTML = `
+            <div class="product-info">
+              <h3>${p.name}</h3>
+              <div class="product-meta">
+                Stock : <span class="${p.qty <= 3 ? 'badge-low' : 'badge-ok'}">${p.qty} ${p.qty <= 3 ? '⚠️' : ''}</span><br>
+                Vente : ${formatMoney(p.sellPrice)} (Gain : +${formatMoney(margin)})
+              </div>
+            </div>
+            <div class="actions">
+              <button class="btn-restock" onclick="restock(${p.idx})" title="Ajouter +1 au stock">+1</button>
+              <button class="btn-sell" onclick="sell(${p.idx})" ${p.qty === 0 ? 'disabled' : ''}>Vendre</button>
+              <button class="btn-del" onclick="removeProd(${p.idx})">✕</button>
+            </div>
+          `;
+          list.appendChild(div);
+        });
       }
 
-      products.forEach((prod, index) => {
-        stockValue += prod.qty * prod.price;
-
-        const card = document.createElement('div');
-        card.className = 'bg-slate-800 p-4 rounded-xl border border-slate-700 flex justify-between items-center';
-        card.innerHTML = `
-          <div>
-            <h3 class="font-semibold text-white text-sm">${prod.name}</h3>
-            <p class="text-xs text-slate-400 mt-1">
-              Stock : <span class="${prod.qty <= 3 ? 'text-rose-400 font-bold' : 'text-slate-200'}">${prod.qty}</span> • 
-              Prix : ${prod.price.toLocaleString()} FCFA
-            </p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button onclick="sellProduct(${index})" ${prod.qty === 0 ? 'disabled' : ''}
-              class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-3 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-30">
-              Vendre 1
-            </button>
-            <button onclick="deleteProduct(${index})"
-              class="bg-rose-500/20 text-rose-400 px-2.5 py-1.5 rounded-lg text-xs">
-              ✕
-            </button>
-          </div>
-        `;
-        productList.appendChild(card);
-      });
-
-      totalStockValueEl.textContent = stockValue.toLocaleString() + ' FCFA';
-      totalSalesValueEl.textContent = totalSales.toLocaleString() + ' FCFA';
-      productCountEl.textContent = products.length + ' article(s)';
+      document.getElementById('stat-stock').textContent = formatMoney(stockValue);
+      document.getElementById('stat-sales').textContent = formatMoney(totalSales);
+      document.getElementById('stat-profit').textContent = formatMoney(totalProfit);
     }
 
-    form.addEventListener('submit', (e) => {
+    document.getElementById('product-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      const name = document.getElementById('prod-name').value.trim();
-      const qty = parseInt(document.getElementById('prod-qty').value);
-      const price = parseFloat(document.getElementById('prod-price').value);
+      const name = document.getElementById('p-name').value.trim();
+      const buyPrice = parseFloat(document.getElementById('p-buy').value);
+      const sellPrice = parseFloat(document.getElementById('p-sell').value);
+      const qty = parseInt(document.getElementById('p-qty').value);
 
-      products.push({ name, qty, price });
-      saveData();
+      products.push({ name, buyPrice, sellPrice, qty });
+      save();
       render();
-      form.reset();
+      e.target.reset();
     });
 
-    window.sellProduct = (index) => {
-      if (products[index].qty > 0) {
-        products[index].qty -= 1;
-        totalSales += products[index].price;
-        saveData();
+    function sell(idx) {
+      if (products[idx].qty > 0) {
+        products[idx].qty -= 1;
+        totalSales += products[idx].sellPrice;
+        totalProfit += (products[idx].sellPrice - products[idx].buyPrice);
+        save();
         render();
       }
-    };
+    }
 
-    window.deleteProduct = (index) => {
-      products.splice(index, 1);
-      saveData();
+    function restock(idx) {
+      products[idx].qty += 1;
+      save();
       render();
-    };
+    }
+
+    function removeProd(idx) {
+      products.splice(idx, 1);
+      save();
+      render();
+    }
 
     render();
   </script>
 </body>
   </html>
-      
+  
