@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StockPro - Gestion de Stock & Bénéfices</title>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    :root {
+      --primary: #10b981;
+      --primary-dark: #059669;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; max-width: 600px; margin: 0 auto; }
+    h1, h2 { margin-bottom: 12px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid #334155; }
+    .logo { font-size: 1.4rem; font-weight: 800; color: var(--primary); }
+    .card { background: var(--card); padding: 16px; border-radius: 12px; margin-bottom: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
+    input { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: white; font-size: 1rem; }
+    button { width: 100%; padding: 12px; border-radius: 8px; border: none; background: var(--primary); color: #0f172a; font-weight: 700; font-size: 1rem; cursor: pointer; }
+    button:active { opacity: 0.85; }
+    .btn-secondary { background: #334155; color: white; margin-top: 8px; }
+    .btn-small { width: auto; padding: 6px 12px; font-size: 0.85rem; }
+    .btn-danger { background: var(--danger); color: white; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .stat-box { background: var(--card); padding: 14px; border-radius: 10px; text-align: center; }
+    .stat-val { font-size: 1.25rem; font-weight: 800; color: var(--primary); margin-top: 4px; }
+    .stat-label { font-size: 0.8rem; color: var(--muted); }
+    .product-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #334155; }
+    .product-item:last-child { border-bottom: none; }
+    .product-info h3 { font-size: 1.05rem; margin-bottom: 4px; }
+    .product-meta { font-size: 0.85rem; color: var(--muted); }
+    .badge-low { background: rgba(245, 158, 11, 0.2); color: var(--warning); padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; }
+    .actions { display: flex; gap: 6px; align-items: center; }
+    .hidden { display: none; }
+    .msg { padding: 10px; border-radius: 8px; margin-bottom: 12px; font-size: 0.9rem; text-align: center; }
+    .msg-err { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .msg-ok { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="logo">StockPro</div>
+    <button id="logoutBtn" class="btn-small btn-secondary hidden" onclick="logout()">Déconnexion</button>
+  </div>
+
+  <div id="alertBox" class="msg hidden"></div>
+
+  <!-- ÉCRAN CONNEXION / INSCRIPTION -->
+  <div id="authSection" class="card">
+    <h2 id="authTitle">Connexion à votre boutique</h2>
+    <input type="email" id="email" placeholder="Votre adresse e-mail" required>
+    <input type="password" id="password" placeholder="Mot de passe (min. 6 caractères)" required>
+    <button onclick="handleAuth()" id="authSubmitBtn">Se connecter</button>
+    <button class="btn-secondary" onclick="toggleAuthMode()" id="toggleAuthBtn">Pas encore de compte ? Créer un compte gratuit</button>
+  </div>
+
+  <!-- ÉCRAN APPLICATION PRINCIPALE -->
+  <div id="appSection" class="hidden">
+    <div class="stats">
+      <div class="stat-box">
+        <div class="stat-label">Valeur du Stock</div>
+        <div class="stat-val" id="totalValue">0 FCFA</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Bénéfice Potentiel</div>
+        <div class="stat-val" id="totalProfit">0 FCFA</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Ajouter un produit</h2>
+      <input type="text" id="prodName" placeholder="Nom du produit (ex: Riz 25kg)">
+      <input type="number" id="buyPrice" placeholder="Prix d'achat unitaire (FCFA)">
+      <input type="number" id="sellPrice" placeholder="Prix de vente unitaire (FCFA)">
+      <input type="number" id="prodQty" placeholder="Quantité en stock">
+      <button onclick="addProduct()">+ Enregistrer le produit</button>
+    </div>
+
+    <div class="card">
+      <h2>Mon Inventaire (<span id="prodCount">0</span>)</h2>
+      <div id="productList">Chargement...</div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_RJQx2eVS8f_7ri_uCaoiEg_8Uunbj2l';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let isSignUp = false;
+    let currentUser = null;
+
+    function showAlert(text, isError = false) {
+      const box = document.getElementById('alertBox');
+      box.textContent = text;
+      box.className = 'msg ' + (isError ? 'msg-err' : 'msg-ok');
+      box.classList.remove('hidden');
+      setTimeout(() => box.classList.add('hidden'), 4000);
+    }
+
+    function toggleAuthMode() {
+      isSignUp = !isSignUp;
+      document.getElementById('authTitle').textContent = isSignUp ? 'Créer un compte boutique' : 'Connexion à votre boutique';
+      document.getElementById('authSubmitBtn').textContent = isSignUp ? 'Créer mon compte' : 'Se connecter';
+      document.getElementById('toggleAuthBtn').textContent = isSignUp ? 'Déjà un compte ? Se connecter' : 'Pas encore de compte ? Créer un compte gratuit';
+    }
+
+    async function handleAuth() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+      if (!email || !password) return showAlert('Remplis ton e-mail et ton mot de passe.', true);
+
+      if (isSignUp) {
+        const { data, error } = await supabaseClient.auth.signUp({ email, password });
+        if (error) return showAlert(error.message, true);
+        showAlert('Compte créé avec succès !');
+        checkUser();
+      } else {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) return showAlert('E-mail ou mot de passe incorrect.', true);
+        checkUser();
+      }
+    }
+
+    async function logout() {
+      await supabaseClient.auth.signOut();
+      currentUser = null;
+      document.getElementById('authSection').classList.remove('hidden');
+      document.getElementById('appSection').classList.add('hidden');
+      document.getElementById('logoutBtn').classList.add('hidden');
+    }
+
+    async function checkUser() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session) {
+        currentUser = session.user;
+        document.getElementById('authSection').classList.add('hidden');
+        document.getElementById('appSection').classList.remove('hidden');
+        document.getElementById('logoutBtn').classList.remove('hidden');
+        loadProducts();
+      }
+    }
+
+    async function loadProducts() {
+      const { data, error } = await supabaseClient
+        .from('products')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) return showAlert('Erreur chargement : ' + error.message, true);
+
+      const list = document.getElementById('productList');
+      document.getElementById('prodCount').textContent = data.length;
+
+      let totalVal = 0;
+      let totalProf = 0;
+
+      if (data.length === 0) {
+        list.innerHTML = '<p style="color:var(--muted); text-align:center; padding:12px;">Aucun produit enregistré.</p>';
+      } else {
+        list.innerHTML = data.map(p => {
+          const val = p.sell_price * p.qty;
+          const prof = (p.sell_price - p.buy_price) * p.qty;
+          totalVal += val;
+          totalProf += prof;
+          const lowStock = p.qty <= 3 ? '<span class="badge-low">Stock faible</span>' : '';
+
+          return `
+            <div class="product-item">
+              <div class="product-info">
+                <h3>${p.name} ${lowStock}</h3>
+                <div class="product-meta">
+                  Stock: <strong>${p.qty}</strong> | Vente: <strong>${p.sell_price.toLocaleString()} F</strong><br>
+                  Bénéfice/unité: ${(p.sell_price - p.buy_price).toLocaleString()} F
+                </div>
+              </div>
+              <div class="actions">
+                <button class="btn-small" onclick="sellOne('${p.id}', ${p.qty})">-1 Vente</button>
+                <button class="btn-small btn-danger" onclick="deleteProduct('${p.id}')">X</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('totalValue').textContent = totalVal.toLocaleString() + ' FCFA';
+      document.getElementById('totalProfit').textContent = totalProf.toLocaleString() + ' FCFA';
+    }
+
+    async function addProduct() {
+      const name = document.getElementById('prodName').value.trim();
+      const buy_price = parseFloat(document.getElementById('buyPrice').value);
+      const sell_price = parseFloat(document.getElementById('sellPrice').value);
+      const qty = parseInt(document.getElementById('prodQty').value);
+
+      if (!name || isNaN(buy_price) || isNaN(sell_price) || isNaN(qty)) {
+        return showAlert('Remplis correctement tous les champs du produit.', true);
+      }
+
+      const { error } = await supabaseClient.from('products').insert([{
+        user_id: currentUser.id,
+        name,
+        buy_price,
+        sell_price,
+        qty
+      }]);
+
+      if (error) return showAlert('Erreur ajout : ' + error.message, true);
+
+      document.getElementById('prodName').value = '';
+  
